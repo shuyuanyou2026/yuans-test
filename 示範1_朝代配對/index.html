@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>朝代配對小遊戲</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #1e1b18;
+            --gold: #d4af37;
+            --gold-light: #f3d782;
+            --red: #8b1c1c;
+            --beige: #f5eedc;
+            --green: #2e7d32;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Serif TC', serif;
+            background-color: var(--bg-dark);
+            color: var(--gold);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            padding: 15px;
+            background-color: #111;
+            border-bottom: 2px solid var(--gold);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2rem;
+            letter-spacing: 3px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        #counter {
+            margin-top: 8px;
+            font-size: 1.2rem;
+            color: var(--gold-light);
+        }
+
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .dynasties-container {
+            flex: 1.2;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .dynasty-card {
+            background-color: var(--beige);
+            border: 3px solid var(--gold);
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            color: #333;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .dynasty-header {
+            background-color: var(--gold);
+            color: var(--bg-dark);
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            padding: 8px 0;
+            border-bottom: 2px solid #a37c15;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .dynasty-dropzone {
+            flex: 1;
+            padding: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 5px;
+            min-height: 80px;
+            transition: background-color 0.2s;
+        }
+
+        .dynasty-dropzone.drag-over {
+            background-color: #e8dbb7;
+        }
+
+        .events-container {
+            flex: 1;
+            padding: 20px;
+            background-color: #2a2520;
+            border-left: 2px solid var(--gold);
+            display: flex;
+            flex-wrap: wrap;
+            align-content: flex-start;
+            gap: 10px;
+            overflow-y: auto;
+            box-shadow: inset 5px 0 10px rgba(0,0,0,0.3);
+        }
+
+        .event-card {
+            background-color: var(--bg-dark);
+            border: 2px solid var(--red);
+            color: var(--gold-light);
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: grab;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.5);
+            transition: transform 0.2s;
+        }
+
+        .event-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0,0,0,0.6);
+        }
+
+        .event-card:active {
+            cursor: grabbing;
+        }
+
+        .event-card.matched {
+            border-color: var(--green);
+            color: var(--green);
+            background-color: #dcedc8;
+            font-size: 0.95rem;
+            padding: 6px 10px;
+            box-shadow: none;
+            cursor: default;
+            transform: none;
+        }
+
+        .event-card.error {
+            animation: flashRed 0.3s;
+        }
+
+        .event-card.dragging {
+            opacity: 0.5;
+        }
+
+        @keyframes flashRed {
+            0% { background-color: var(--red); color: white; transform: scale(1.05); }
+            100% { background-color: var(--bg-dark); color: var(--gold-light); transform: scale(1); }
+        }
+
+        @keyframes flashGold {
+            0% { background-color: rgba(212, 175, 55, 0.8); }
+            100% { background-color: rgba(0,0,0,0.85); }
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .completion-box {
+            background-color: var(--bg-dark);
+            border: 4px solid var(--gold);
+            padding: 40px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 0 20px var(--gold);
+        }
+
+        .completion-box h2 {
+            font-size: 2.5rem;
+            margin-top: 0;
+            color: var(--gold);
+        }
+
+        .completion-box p {
+            font-size: 1.5rem;
+            color: var(--beige);
+        }
+
+        .completion-box button {
+            background-color: var(--red);
+            color: var(--gold-light);
+            border: 2px solid var(--gold);
+            padding: 12px 30px;
+            font-size: 1.3rem;
+            font-family: inherit;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-top: 25px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .completion-box button:hover {
+            background-color: #a71d2a;
+        }
+        
+        .completion-box button:active {
+            transform: scale(0.95);
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background-color: var(--red);
+            color: var(--gold-light);
+            border: 2px solid var(--gold);
+            padding: 8px 15px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            z-index: 100;
+            transition: background-color 0.2s;
+        }
+        .back-btn:hover { background-color: #a71d2a; }
+
+        /* RWD */
+        @media (max-width: 768px) {
+            main {
+                flex-direction: column;
+            }
+            .dynasties-container {
+                flex: 2;
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .events-container {
+                flex: 1;
+                border-left: none;
+                border-top: 2px solid var(--gold);
+                flex-direction: row;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                overflow-y: hidden;
+                align-items: center;
+            }
+            .event-card {
+                white-space: nowrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="../大冒險地圖/index.html" class="back-btn">← 回到大地圖</a>
+    <header>
+        <h1>朝代歷史事件配對</h1>
+        <div id="counter">嘗試次數: <span id="attemptCount">0</span></div>
+    </header>
+    <main>
+        <div class="dynasties-container" id="dynastiesContainer">
+            <!-- 朝代卡格將透過 JS 產生 -->
+        </div>
+        <div class="events-container" id="eventsContainer">
+            <!-- 事件卡將透過 JS 產生 -->
+        </div>
+    </main>
+
+    <div class="overlay" id="completionScreen">
+        <div class="completion-box">
+            <h2>太棒了！挑戰完成</h2>
+            <p>總嘗試次數：<span id="finalCount">0</span></p>
+            <button onclick="resetGame()">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        const dynasties = [
+            { id: 1, name: "秦" },
+            { id: 2, name: "漢" },
+            { id: 3, name: "唐" },
+            { id: 4, name: "宋" },
+            { id: 5, name: "明" },
+            { id: 6, name: "清" }
+        ];
+
+        const eventsData = [
+            { id: 'e1',  dynasty_id: 1, text: "統一六國",     icon: "⚔️" },
+            { id: 'e2',  dynasty_id: 1, text: "修築萬里長城", icon: "🧱" },
+            { id: 'e3',  dynasty_id: 1, text: "焚書坑儒",     icon: "🔥" },
+            { id: 'e4',  dynasty_id: 2, text: "張騫通西域",   icon: "🐪" },
+            { id: 'e5',  dynasty_id: 2, text: "文景之治",     icon: "📜" },
+            { id: 'e6',  dynasty_id: 2, text: "罷黜百家獨尊儒術", icon: "📖" },
+            { id: 'e7',  dynasty_id: 3, text: "貞觀之治",     icon: "👑" },
+            { id: 'e8',  dynasty_id: 3, text: "安史之亂",     icon: "💥" },
+            { id: 'e9',  dynasty_id: 3, text: "玄奘西行取經", icon: "🧘" },
+            { id: 'e10', dynasty_id: 4, text: "王安石變法",   icon: "📜" },
+            { id: 'e11', dynasty_id: 4, text: "岳飛抗金",     icon: "🗡️" },
+            { id: 'e12', dynasty_id: 5, text: "鄭和下西洋",   icon: "⛵" },
+            { id: 'e13', dynasty_id: 5, text: "永樂大典編成", icon: "📚" },
+            { id: 'e14', dynasty_id: 6, text: "鴉片戰爭",     icon: "💣" },
+            { id: 'e15', dynasty_id: 6, text: "康熙盛世",     icon: "🌅" },
+            { id: 'e16', dynasty_id: 6, text: "辛亥革命終結", icon: "🏛️" }
+        ];
+
+        let attempts = 0;
+        let matchedCount = 0;
+        let draggedElement = null;
+
+        const dynastiesContainer = document.getElementById('dynastiesContainer');
+        const eventsContainer = document.getElementById('eventsContainer');
+        const attemptCountEl = document.getElementById('attemptCount');
+
+        function initGame() {
+            attempts = 0;
+            matchedCount = 0;
+            updateCounter();
+            dynastiesContainer.innerHTML = '';
+            eventsContainer.innerHTML = '';
+            document.getElementById('completionScreen').style.display = 'none';
+
+            // 產生朝代格
+            dynasties.forEach(dynasty => {
+                const card = document.createElement('div');
+                card.className = 'dynasty-card';
+                card.innerHTML = `
+                    <div class="dynasty-header">${dynasty.name}</div>
+                    <div class="dynasty-dropzone" data-id="${dynasty.id}"></div>
+                `;
+                dynastiesContainer.appendChild(card);
+            });
+
+            // 隨機打亂事件
+            const shuffledEvents = [...eventsData].sort(() => Math.random() - 0.5);
+
+            // 產生事件卡
+            shuffledEvents.forEach(ev => {
+                const card = document.createElement('div');
+                card.className = 'event-card';
+                card.draggable = true;
+                card.dataset.id = ev.id;
+                card.dataset.dynasty_id = ev.dynasty_id;
+                card.innerHTML = `<span>${ev.icon}</span> <span>${ev.text}</span>`;
+                eventsContainer.appendChild(card);
+
+                // Drag Events
+                card.addEventListener('dragstart', handleDragStart);
+                card.addEventListener('dragend', handleDragEnd);
+            });
+
+            setupDropZones();
+        }
+
+        function updateCounter() {
+            attemptCountEl.textContent = attempts;
+        }
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            setTimeout(() => this.classList.add('dragging'), 0);
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+            draggedElement = null;
+        }
+
+        function setupDropZones() {
+            const dropzones = document.querySelectorAll('.dynasty-dropzone');
+            
+            dropzones.forEach(zone => {
+                zone.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    zone.classList.add('drag-over');
+                });
+
+                zone.addEventListener('dragleave', e => {
+                    zone.classList.remove('drag-over');
+                });
+
+                zone.addEventListener('drop', e => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    if (!draggedElement) return;
+
+                    attempts++;
+                    updateCounter();
+
+                    const targetDynastyId = parseInt(zone.dataset.id);
+                    const cardDynastyId = parseInt(draggedElement.dataset.dynasty_id);
+
+                    if (targetDynastyId === cardDynastyId) {
+                        // Correct match
+                        draggedElement.draggable = false;
+                        draggedElement.classList.add('matched');
+                        draggedElement.removeEventListener('dragstart', handleDragStart);
+                        draggedElement.removeEventListener('dragend', handleDragEnd);
+                        
+                        zone.appendChild(draggedElement);
+                        matchedCount++;
+
+                        if (matchedCount === eventsData.length) {
+                            showCompletion();
+                        }
+                    } else {
+                        // Wrong match
+                        draggedElement.classList.add('error');
+                        setTimeout(() => {
+                            draggedElement.classList.remove('error');
+                        }, 300);
+                    }
+                });
+            });
+        }
+
+        function showCompletion() {
+            localStorage.setItem('cert_dynasty', 'true');
+            setTimeout(() => {
+                const overlay = document.getElementById('completionScreen');
+                document.getElementById('finalCount').textContent = attempts;
+                overlay.style.display = 'flex';
+                overlay.style.animation = 'flashGold 1s ease-out';
+            }, 300);
+        }
+
+        function resetGame() {
+            initGame();
+        }
+
+        // 啟動遊戲
+        initGame();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>打怪RPG進階版</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --panel-bg: #16213e;
+            --highlight: #0f3460;
+            --text-color: #e94560;
+            --text-light: #fff;
+            --coin-color: #ffd700;
+            --hp-green: #4caf50;
+            --hp-yellow: #ffeb3b;
+            --hp-red: #f44336;
+            --shop-bg: #5d4037;
+            --btn-blue: #2196f3;
+            --btn-hover: #1976d2;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100vh;
+            background-color: var(--panel-bg);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            background-color: var(--panel-bg);
+            z-index: 10;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* 頂部狀態列 */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-bottom: 2px solid var(--highlight);
+            z-index: 20;
+        }
+
+        .coin-box {
+            color: var(--coin-color);
+            font-weight: bold;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .coin-jump {
+            animation: jump 0.3s ease;
+        }
+
+        @keyframes jump {
+            0% {
+                transform: translateY(0) scale(1);
+            }
+
+            50% {
+                transform: translateY(-5px) scale(1.2);
+            }
+
+            100% {
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* 戰鬥畫面 */
+        .combat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            position: relative;
+        }
+
+        .shake {
+            animation: shake 0.3s;
+        }
+
+        @keyframes shake {
+            0% {
+                transform: translateX(0);
+            }
+
+            25% {
+                transform: translateX(-10px);
+            }
+
+            50% {
+                transform: translateX(10px);
+            }
+
+            75% {
+                transform: translateX(-10px);
+            }
+
+            100% {
+                transform: translateX(0);
+            }
+        }
+
+        .flash-green {
+            animation: flashG 0.2s;
+        }
+
+        @keyframes flashG {
+            0% {
+                background-color: rgba(76, 175, 80, 0.5);
+            }
+
+            100% {
+                background-color: transparent;
+            }
+        }
+
+        .entity-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 20px;
+            margin-top: auto;
+        }
+
+        .entity {
+            text-align: center;
+            width: 45%;
+        }
+
+        .avatar {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            display: inline-block;
+        }
+
+        .hp-bar-container {
+            width: 100%;
+            height: 15px;
+            background-color: #333;
+            border-radius: 8px;
+            border: 2px solid #555;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .hp-bar {
+            height: 100%;
+            width: 100%;
+            background-color: var(--hp-green);
+            transition: width 0.3s, background-color 0.3s;
+        }
+
+        .hp-blink {
+            animation: blink 0.5s infinite alternate;
+        }
+
+        @keyframes blink {
+            from {
+                opacity: 1;
+            }
+
+            to {
+                opacity: 0.5;
+            }
+        }
+
+        .question-box {
+            background-color: white;
+            color: #333;
+            padding: 15px;
+            border-radius: 10px;
+            border: 3px solid var(--text-color);
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.1rem;
+            position: relative;
+            min-height: 60px;
+            box-shadow: 0 4px 0 var(--text-color);
+        }
+
+        .question-box::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            right: 20%;
+            border-width: 15px 15px 0;
+            border-style: solid;
+            border-color: white transparent transparent transparent;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .option-btn {
+            background-color: var(--btn-blue);
+            color: white;
+            border: none;
+            padding: 15px 10px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #0d47a1;
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+        }
+
+        .option-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #0d47a1;
+        }
+
+        .option-btn:disabled {
+            background-color: #999;
+            box-shadow: 0 4px 0 #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .option-btn.correct {
+            background-color: var(--hp-green) !important;
+            box-shadow: 0 4px 0 #2e7d32 !important;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--hp-red) !important;
+            box-shadow: 0 4px 0 #c62828 !important;
+        }
+
+        .tools-bar {
+            display: flex;
+            justify-content: center;
+            padding: 10px;
+            background-color: rgba(0, 0, 0, 0.3);
+        }
+
+        .bag-btn {
+            background-color: #8d6e63;
+            color: white;
+            border: 2px solid #5d4037;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        /* 背包視窗 */
+        .modal {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background-color: #3e2723;
+            border: 4px solid #795548;
+            padding: 20px;
+            border-radius: 10px;
+            width: 80%;
+            text-align: center;
+        }
+
+        .inv-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.1);
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .use-btn {
+            background-color: var(--hp-green);
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .use-btn:disabled {
+            background-color: #666;
+        }
+
+        .close-btn {
+            background-color: var(--hp-red);
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        /* 商店畫面 */
+        .shop-screen {
+            background-color: var(--shop-bg);
+            background-image: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.1) 0px, rgba(0, 0, 0, 0.1) 10px, transparent 10px, transparent 20px);
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .shop-title {
+            text-align: center;
+            color: var(--coin-color);
+            font-size: 2rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 0px #000;
+        }
+
+        .shop-item {
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #333;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        .item-info h4 {
+            margin: 0 0 5px 0;
+            color: var(--text-color);
+        }
+
+        .item-info p {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .buy-btn {
+            background-color: var(--coin-color);
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .buy-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .next-stage-btn {
+            width: 100%;
+            background-color: var(--hp-green);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 0 #2e7d32;
+        }
+
+        /* 特效與提示 */
+        .floating-text {
+            position: absolute;
+            font-weight: bold;
+            animation: floatUp 1s forwards;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translateY(-50px) scale(1.5);
+            }
+        }
+
+        .critical-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--hp-red);
+            font-size: 3rem;
+            font-weight: bold;
+            text-shadow: 2px 2px 0px #fff;
+            z-index: 100;
+            pointer-events: none;
+            animation: critAnim 1s forwards;
+        }
+
+        @keyframes critAnim {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+
+            80% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.5);
+            }
+        }
+
+        /* 讀取與結束畫面 */
+        .center-screen {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loader {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid var(--text-color);
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .big-btn {
+            background-color: var(--text-color);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.5rem;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 0 #b71c1c;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background-color: var(--highlight);
+            color: var(--text-light);
+            border: 2px solid var(--btn-blue);
+            padding: 8px 15px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            z-index: 100;
+        }
+    </style>
+</head>
+
+<body>
+
+    <a href="../大冒險地圖/index.html" class="back-btn">← 回到大地圖</a>
+
+    <div id="game-container">
+
+        <!-- 頂部資訊 (除了Loading都顯示) -->
+        <div class="header" id="global-header" style="display: none;">
+            <div>關卡 <span id="stage-display">1</span>/5</div>
+            <div class="coin-box">💰 <span id="coin-display">0</span></div>
+        </div>
+
+        <!-- 1. 讀取畫面 -->
+        <div class="screen center-screen active" id="loading-screen">
+            <div class="loader"></div>
+            <h2>讀取題庫中...</h2>
+            <p id="loading-msg">正在連接 Google Sheets</p>
+        </div>
+
+        <!-- 2. 戰鬥畫面 -->
+        <div class="screen" id="combat-screen">
+            <div class="combat-area" id="combat-area">
+
+                <div class="question-box" id="question-text">
+                    題目載入中...
+                </div>
+
+                <div class="options-grid" id="options-container">
+                    <!-- 按鈕由 JS 產生 -->
+                </div>
+
+                <div class="entity-row">
+                    <!-- 我方 -->
+                    <div class="entity">
+                        <div class="avatar" id="player-avatar">🧙</div>
+                        <div>我方巫師</div>
+                        <div class="hp-bar-container">
+                            <div class="hp-bar" id="player-hp-bar"></div>
+                        </div>
+                        <div id="player-hp-text">100/100</div>
+                    </div>
+
+                    <!-- 敵方 -->
+                    <div class="entity">
+                        <div class="avatar" id="monster-avatar">🐺</div>
+                        <div id="monster-name">野狼</div>
+                        <div class="hp-bar-container">
+                            <div class="hp-bar" id="monster-hp-bar"></div>
+                        </div>
+                        <div id="monster-hp-text">100/100</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tools-bar">
+                <button class="bag-btn" onclick="openBag()">🎒 背包</button>
+            </div>
+        </div>
+
+        <!-- 3. 商店畫面 -->
+        <div class="screen shop-screen" id="shop-screen">
+            <h2 class="shop-title">神秘商人</h2>
+
+            <div class="shop-item">
+                <div class="item-info">
+                    <h4>🧪 紅藥水</h4>
+                    <p>補 50 HP（戰鬥中可使用）</p>
+                </div>
+                <button class="buy-btn" onclick="buyItem('potion', 30)">💰 30 購買</button>
+            </div>
+
+            <div class="shop-item">
+                <div class="item-info">
+                    <h4>💎 攻擊水晶</h4>
+                    <p>下一題答對暴擊：怪物 -50 HP</p>
+                </div>
+                <button class="buy-btn" onclick="buyItem('crystal', 40)">💰 40 購買</button>
+            </div>
+
+            <div class="shop-item">
+                <div class="item-info">
+                    <h4>🛡 救命符</h4>
+                    <p>HP 歸零自動復活，剩 1 滴 HP</p>
+                </div>
+                <button class="buy-btn" onclick="buyItem('amulet', 80)">💰 80 購買</button>
+            </div>
+
+            <button class="next-stage-btn" onclick="startNextStage()">前往下一關 ➡️</button>
+        </div>
+
+        <!-- 4. 結束畫面 -->
+        <div class="screen center-screen" id="end-screen">
+            <h1 id="end-title" style="font-size: 3rem; margin-bottom: 10px;">通關成功！</h1>
+            <div
+                style="font-size: 1.2rem; line-height: 1.8; text-align: left; background: rgba(0,0,0,0.3); padding: 20px; border-radius: 10px;">
+                <p>📝 答對題數：<span id="stat-correct">0</span></p>
+                <p>💰 剩餘金幣：<span id="stat-coins">0</span></p>
+                <p>🧪 消耗藥水：<span id="stat-potions">0</span></p>
+            </div>
+            <button class="big-btn" onclick="location.reload()">重新開始</button>
+        </div>
+
+        <!-- 背包 Modal -->
+        <div class="modal" id="bag-modal">
+            <div class="modal-content">
+                <h3>🎒 我的背包</h3>
+
+                <div class="inv-item">
+                    <span>🧪 紅藥水 (x<span id="inv-potion">0</span>)</span>
+                    <button class="use-btn" id="use-potion-btn" onclick="usePotion()">使用 (+50 HP)</button>
+                </div>
+                <div class="inv-item">
+                    <span>💎 攻擊水晶 (x<span id="inv-crystal">0</span>)</span>
+                    <span style="font-size: 0.9rem; color: #aaa;">(自動生效)</span>
+                </div>
+                <div class="inv-item">
+                    <span>🛡 救命符 (x<span id="inv-amulet">0</span>)</span>
+                    <span style="font-size: 0.9rem; color: #aaa;">(自動生效)</span>
+                </div>
+
+                <button class="close-btn" onclick="closeBag()">關閉</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 遊戲資料與狀態 ---
+        const RAW_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSR0Ads4ac18V3TAUg-qMZklGVRVK2AKEX3iGWkY-1raMgltWBvCelbPhygS1bB2u_viRXhfGjfzlxx/pub?output=csv';
+
+        const FALLBACK_QUESTIONS = [
+            { q: '水的三態不包含哪一個？', a: '電漿態', b: '固態', c: '液態', d: '氣態' },
+            { q: '台灣最高的山是？', a: '玉山', b: '雪山', c: '阿里山', d: '陽明山' },
+            { q: '一年有幾個季節？', a: '四個', b: '兩個', c: '三個', d: '五個' },
+            { q: '蘋果通常是什麼顏色？', a: '紅色', b: '藍色', c: '黑色', d: '透明' },
+            { q: '一週有幾天？', a: '七天', b: '五天', c: '六天', d: '八天' }
+        ];
+
+        let questionsData = [];
+
+        const MONSTERS = [
+            { name: '野狼', icon: '🐺', hp: 100 },
+            { name: '毒蠍', icon: '🦂', hp: 100 },
+            { name: '惡鬼', icon: '👹', hp: 100 },
+            { name: '巨龍', icon: '🐲', hp: 100 },
+            { name: '魔王', icon: '👑', hp: 100 }
+        ];
+
+        let gameState = {
+            playerHp: 100,
+            playerMaxHp: 100,
+            coins: 0,
+            stage: 0, // 0 to 4
+            monsterHp: 100,
+            inventory: { potion: 0, crystal: 0, amulet: 0 },
+            stats: { answeredCorrect: 0, potionsUsed: 0 },
+            isDeadWithOneHp: false
+        };
+
+        let currentQuestion = null;
+        let isAnimating = false;
+
+        // --- 初始化與讀取資料 ---
+        window.onload = () => {
+            fetchData();
+        };
+
+        async function fetchData() {
+            // 為了對抗不同網路環境（如學校擋 Proxy 或瀏覽器擋 CORS），我們設定多個備用通道
+            const urlsToTry = [
+                RAW_CSV_URL, // 1. 先嘗試直接連線
+                'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(RAW_CSV_URL), // 2. 備用通道 A
+                'https://corsproxy.io/?' + encodeURIComponent(RAW_CSV_URL) // 3. 備用通道 B
+            ];
+
+            let text = null;
+            let lastError = '';
+
+            for (let i = 0; i < urlsToTry.length; i++) {
+                try {
+                    document.getElementById('loading-msg').textContent = `連線中 (通道 ${i + 1})...`;
+                    const res = await fetch(urlsToTry[i]);
+                    if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+
+                    let content = await res.text();
+
+                    // 若是 allorigins 的 JSON 格式則提取 contents
+                    if (content.trim().startsWith('{') && content.includes('"contents"')) {
+                        const data = JSON.parse(content);
+                        content = data.contents;
+                    }
+
+                    // 檢查是否是我們要的 CSV
+                    if (!content || (content.trim().startsWith('<') && !content.includes('題目,'))) {
+                        throw new Error('格式錯誤(可能被擋)');
+                    }
+
+                    text = content;
+                    break; // 成功取得則跳出迴圈
+                } catch (e) {
+                    lastError = e.message;
+                    console.warn(`通道 ${i + 1} 失敗:`, e);
+                }
+            }
+
+            if (text) {
+                parseCSV(text);
+            } else {
+                document.getElementById('loading-msg').textContent = '讀取失敗 (' + lastError + ')，使用內建題庫';
+                setTimeout(() => {
+                    questionsData = [...FALLBACK_QUESTIONS];
+                    startGame();
+                }, 3000);
+            }
+        }
+
+        function parseCSV(text) {
+            const lines = text.split(/\r?\n/).filter(l => l.trim());
+            const qList = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                let row = [];
+                let inQuotes = false;
+                let current = '';
+                for (let char of lines[i]) {
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        row.push(current);
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                row.push(current);
+
+                if (row.length >= 2) {
+                    const qObj = {
+                        q: row[0] ? row[0].replace(/^"|"$/g, '').trim() : '',
+                        a: row[1] ? row[1].replace(/^"|"$/g, '').trim() : '',
+                        b: row[2] ? row[2].replace(/^"|"$/g, '').trim() : '',
+                        c: row[3] ? row[3].replace(/^"|"$/g, '').trim() : '',
+                        d: row[4] ? row[4].replace(/^"|"$/g, '').trim() : ''
+                    };
+                    if (qObj.q && qObj.a) {
+                        qList.push(qObj);
+                    }
+                }
+            }
+
+            if (qList.length > 0) {
+                questionsData = qList;
+            } else {
+                questionsData = [...FALLBACK_QUESTIONS];
+            }
+            startGame();
+        }
+
+        // --- 流程控制 ---
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if (id !== 'loading-screen') {
+                document.getElementById('global-header').style.display = 'flex';
+            }
+        }
+
+        function startGame() {
+            gameState.playerHp = 100;
+            gameState.coins = 0;
+            gameState.stage = 0;
+            gameState.inventory = { potion: 0, crystal: 0, amulet: 0 };
+            gameState.isDeadWithOneHp = false;
+            updateUI();
+            initStage();
+            showScreen('combat-screen');
+        }
+
+        function initStage() {
+            const m = MONSTERS[gameState.stage];
+            gameState.monsterHp = m.hp;
+            document.getElementById('stage-display').textContent = gameState.stage + 1;
+            document.getElementById('monster-avatar').textContent = m.icon;
+            document.getElementById('monster-name').textContent = m.name;
+            updateHpUI();
+            loadNextQuestion();
+        }
+
+        function startNextStage() {
+            gameState.stage++;
+            if (gameState.stage >= MONSTERS.length) {
+                // 通關
+                localStorage.setItem('cert_warrior', 'true');
+                showScreen('end-screen');
+                document.getElementById('end-title').textContent = '🎉 通關成功！';
+                document.getElementById('end-title').style.color = '#ffd700';
+                document.getElementById('stat-correct').textContent = gameState.stats.answeredCorrect;
+                document.getElementById('stat-coins').textContent = gameState.coins;
+                document.getElementById('stat-potions').textContent = gameState.stats.potionsUsed;
+                document.getElementById('global-header').style.display = 'none';
+            } else {
+                initStage();
+                showScreen('combat-screen');
+            }
+        }
+
+        // --- 戰鬥系統 ---
+        function loadNextQuestion() {
+            if (questionsData.length === 0) questionsData = [...FALLBACK_QUESTIONS]; // 避免題庫耗盡
+            const randomIndex = Math.floor(Math.random() * questionsData.length);
+            const qRaw = questionsData[randomIndex];
+
+            currentQuestion = { text: qRaw.q, answer: qRaw.a, options: [] };
+
+            // 收集有效選項
+            if (qRaw.a) currentQuestion.options.push({ text: qRaw.a, isCorrect: true });
+            if (qRaw.b && qRaw.b.trim() !== '') currentQuestion.options.push({ text: qRaw.b, isCorrect: false });
+            if (qRaw.c && qRaw.c.trim() !== '') currentQuestion.options.push({ text: qRaw.c, isCorrect: false });
+            if (qRaw.d && qRaw.d.trim() !== '') currentQuestion.options.push({ text: qRaw.d, isCorrect: false });
+
+            // 打亂選項
+            currentQuestion.options.sort(() => Math.random() - 0.5);
+
+            // 渲染題目
+            document.getElementById('question-text').textContent = currentQuestion.text;
+            const optsContainer = document.getElementById('options-container');
+            optsContainer.innerHTML = '';
+
+            currentQuestion.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt.text;
+                btn.onclick = () => handleAnswer(btn, opt.isCorrect);
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(btnElement, isCorrect) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const allBtns = document.querySelectorAll('.option-btn');
+            allBtns.forEach(b => b.disabled = true); // 禁用所有按鈕
+
+            if (isCorrect) {
+                // 答對
+                btnElement.classList.add('correct');
+                gameState.stats.answeredCorrect++;
+                document.getElementById('combat-area').classList.add('flash-green');
+
+                let dmg = 25;
+                if (gameState.inventory.crystal > 0) {
+                    dmg = 50;
+                    gameState.inventory.crystal--;
+                    showCriticalText();
+                }
+
+                createFloatingText(document.getElementById('monster-avatar'), `-${dmg}`, '#f44336');
+                gameState.monsterHp -= dmg;
+                if (gameState.monsterHp < 0) gameState.monsterHp = 0;
+
+                addCoins(5);
+                updateHpUI();
+
+                setTimeout(() => {
+                    document.getElementById('combat-area').classList.remove('flash-green');
+                    checkCombatStatus();
+                }, 800);
+
+            } else {
+                // 答錯
+                btnElement.classList.add('wrong');
+                document.getElementById('combat-area').classList.add('shake');
+
+                // 找出正解並標示
+                allBtns.forEach(b => {
+                    if (b.textContent === currentQuestion.answer) {
+                        b.classList.add('correct');
+                    }
+                });
+
+                createFloatingText(document.getElementById('player-avatar'), `-25`, '#f44336');
+                gameState.playerHp -= 25;
+                if (gameState.playerHp < 0) gameState.playerHp = 0;
+
+                updateHpUI();
+
+                setTimeout(() => {
+                    document.getElementById('combat-area').classList.remove('shake');
+                    checkCombatStatus();
+                }, 2000); // 顯示正解 2 秒
+            }
+        }
+
+        function checkCombatStatus() {
+            if (gameState.playerHp <= 0) {
+                handlePlayerDeath();
+            } else if (gameState.monsterHp <= 0) {
+                handleMonsterDeath();
+            } else {
+                loadNextQuestion();
+                isAnimating = false;
+            }
+        }
+
+        function handlePlayerDeath() {
+            if (gameState.inventory.amulet > 0) {
+                gameState.inventory.amulet--;
+                gameState.playerHp = 1;
+                gameState.isDeadWithOneHp = true;
+                updateHpUI();
+                alert('🛡 救命符發動！你復活了，但只剩 1 滴血！');
+                loadNextQuestion();
+                isAnimating = false;
+            } else {
+                if (gameState.isDeadWithOneHp) {
+                    // Game Over
+                    document.getElementById('end-title').textContent = '💀 挑戰失敗';
+                    document.getElementById('end-title').style.color = '#f44336';
+                    document.getElementById('global-header').style.display = 'none';
+                    showScreen('end-screen');
+                } else {
+                    // 重來該關，HP = 1 懲罰
+                    alert('你倒下了... 但你硬撐著站了起來 (HP 歸 1，重打此關)');
+                    gameState.playerHp = 1;
+                    gameState.isDeadWithOneHp = true; // 標記，下次死就真的死了
+                    initStage();
+                    isAnimating = false;
+                }
+            }
+        }
+
+        function handleMonsterDeath() {
+            const dropCoins = Math.floor(Math.random() * 31) + 20; // 20~50
+            addCoins(dropCoins);
+            alert(`打倒了 ${MONSTERS[gameState.stage].name}！\n掉落了 ${dropCoins} 枚金幣！`);
+
+            updateShopUI();
+            showScreen('shop-screen');
+            isAnimating = false;
+        }
+
+        // --- UI 更新與特效 ---
+        function updateHpUI() {
+            // Player
+            const pBar = document.getElementById('player-hp-bar');
+            const pText = document.getElementById('player-hp-text');
+            const pPercent = (gameState.playerHp / gameState.playerMaxHp) * 100;
+            pBar.style.width = pPercent + '%';
+            pText.textContent = `${gameState.playerHp}/${gameState.playerMaxHp}`;
+
+            pBar.classList.remove('hp-blink');
+            if (pPercent > 50) pBar.style.backgroundColor = 'var(--hp-green)';
+            else if (pPercent > 20) pBar.style.backgroundColor = 'var(--hp-yellow)';
+            else {
+                pBar.style.backgroundColor = 'var(--hp-red)';
+                pBar.classList.add('hp-blink');
+            }
+
+            // Monster
+            const mBar = document.getElementById('monster-hp-bar');
+            const mText = document.getElementById('monster-hp-text');
+            const mMax = MONSTERS[gameState.stage].hp;
+            const mPercent = (gameState.monsterHp / mMax) * 100;
+            mBar.style.width = mPercent + '%';
+            mText.textContent = `${gameState.monsterHp}/${mMax}`;
+
+            if (mPercent > 50) mBar.style.backgroundColor = 'var(--hp-green)';
+            else if (mPercent > 20) mBar.style.backgroundColor = 'var(--hp-yellow)';
+            else mBar.style.backgroundColor = 'var(--hp-red)';
+        }
+
+        function addCoins(amount) {
+            gameState.coins += amount;
+            updateUI();
+            const cb = document.querySelector('.coin-box');
+            cb.classList.remove('coin-jump');
+            void cb.offsetWidth; // trigger reflow
+            cb.classList.add('coin-jump');
+        }
+
+        function updateUI() {
+            document.getElementById('coin-display').textContent = gameState.coins;
+        }
+
+        function createFloatingText(targetEl, text, color) {
+            const rect = targetEl.getBoundingClientRect();
+            const container = document.getElementById('game-container').getBoundingClientRect();
+            const el = document.createElement('div');
+            el.className = 'floating-text';
+            el.textContent = text;
+            el.style.color = color;
+            el.style.left = (rect.left - container.left + rect.width / 2) + 'px';
+            el.style.top = (rect.top - container.top) + 'px';
+            document.getElementById('combat-area').appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        function showCriticalText() {
+            const el = document.createElement('div');
+            el.className = 'critical-text';
+            el.textContent = 'CRITICAL!';
+            document.getElementById('combat-area').appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        // --- 商店與背包 ---
+        function updateShopUI() {
+            const btns = document.querySelectorAll('.shop-screen .buy-btn');
+            // potion (30), crystal (40), amulet (80)
+            btns[0].disabled = gameState.coins < 30;
+            btns[1].disabled = gameState.coins < 40;
+            btns[2].disabled = gameState.coins < 80;
+        }
+
+        function buyItem(item, price) {
+            if (gameState.coins >= price) {
+                gameState.coins -= price;
+                gameState.inventory[item]++;
+                addCoins(0); // trigger ui update
+                updateShopUI();
+                alert('購買成功！');
+            }
+        }
+
+        function openBag() {
+            document.getElementById('inv-potion').textContent = gameState.inventory.potion;
+            document.getElementById('inv-crystal').textContent = gameState.inventory.crystal;
+            document.getElementById('inv-amulet').textContent = gameState.inventory.amulet;
+            document.getElementById('use-potion-btn').disabled = (gameState.inventory.potion <= 0 || gameState.playerHp >= gameState.playerMaxHp);
+            document.getElementById('bag-modal').style.display = 'flex';
+        }
+
+        function closeBag() {
+            document.getElementById('bag-modal').style.display = 'none';
+        }
+
+        function usePotion() {
+            if (gameState.inventory.potion > 0 && gameState.playerHp < gameState.playerMaxHp) {
+                gameState.inventory.potion--;
+                gameState.stats.potionsUsed++;
+                gameState.playerHp = Math.min(gameState.playerHp + 50, gameState.playerMaxHp);
+
+                // 如果原本是 1滴血被懲罰狀態，補血後解除絕對死狀態？
+                // 這裡設定：只要補血就不再是1滴血，但標記保留(可依需求調整，這裡選擇不解除，死就是懲罰，不過既然血多了就不會馬上死)
+
+                updateHpUI();
+                openBag(); // refresh bag ui
+            }
+        }
+
+    </script>
+</body>
+
+</html>
